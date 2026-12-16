@@ -91,20 +91,17 @@ impl SignatureVerificationAlgorithm for Algorithm {
     }
 }
 
-fn rsa_key(bytes: &[u8]) -> Result<rsa::RsaPublicKey, InvalidSignature> {
-    let encoded = rsa::pkcs1::RsaPublicKey::from_der(bytes).map_err(|_| InvalidSignature)?;
-    // Bound allocation before converting untrusted DER integers to BigUint.
+fn rsa_key(bytes: &[u8]) -> Result<rsa::PublicKey, InvalidSignature> {
+    let encoded = rsa::pkcs1::RsaPublicKeyRef::from_der(bytes).map_err(|_| InvalidSignature)?;
+    // Bound allocation before converting untrusted DER integers to BoxedUint.
     if encoded.modulus.as_bytes().len() > 1024 || encoded.public_exponent.as_bytes().len() > 5 {
         return Err(InvalidSignature);
     }
-    let n = rsa::BigUint::from_bytes_be(encoded.modulus.as_bytes());
-    let e = rsa::BigUint::from_bytes_be(encoded.public_exponent.as_bytes());
+    let n = rsa::BoxedUint::from_be_slice_vartime(encoded.modulus.as_bytes());
+    let e = rsa::BoxedUint::from_be_slice_vartime(encoded.public_exponent.as_bytes());
     // The standard DER conversion caps RSA at 4096; WebPKI/ring supported 8192.
-    let key = rsa::RsaPublicKey::new_with_max_size(n, e, 8192).map_err(|_| InvalidSignature)?;
-    if key.n().bits() < 2048 {
-        return Err(InvalidSignature);
-    }
-    Ok(key)
+    // WebPKI/ring also rejected moduli below 2048 bits.
+    rsa::PublicKey::new_with_size_limits(n, e, 2048..=8192).map_err(|_| InvalidSignature)
 }
 
 fn verify_rsa(
@@ -135,17 +132,17 @@ fn verify_rsa(
             signature,
         ),
         RsaPssSha256 => key.verify(
-            rsa::Pss::new::<Sha256>(),
+            rsa::Pss::<Sha256>::new(),
             &Sha256::digest(message),
             signature,
         ),
         RsaPssSha384 => key.verify(
-            rsa::Pss::new::<Sha384>(),
+            rsa::Pss::<Sha384>::new(),
             &Sha384::digest(message),
             signature,
         ),
         RsaPssSha512 => key.verify(
-            rsa::Pss::new::<Sha512>(),
+            rsa::Pss::<Sha512>::new(),
             &Sha512::digest(message),
             signature,
         ),

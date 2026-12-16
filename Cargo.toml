@@ -1,6 +1,6 @@
 [package]
 name = "oxidize-webpki"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.88"
 authors = ["Santiago Fernández Muñoz"]
@@ -13,16 +13,17 @@ categories = ["cryptography"]
 include = ["src/**", "tests/fixtures/**", "Cargo.toml", "README.md", "LICENSE"]
 
 [dependencies]
-# Security floor: RUSTSEC-2026-0387 affects crypto-bigint <0.7.6.
-crypto-bigint = "0.7.10"
-der = "0.7"
+# Security floor: RUSTSEC-2026-0387 affects crypto-bigint <0.7.6; rsa 0.10
+# additionally requires >=0.7.11.
+crypto-bigint = "0.7.11"
+der = "0.8"
 ecdsa = "0.17"
-rsa = "0.9"
+rsa = { version = "0.10", features = ["pkcs1v15"] }
 p256 = "0.14"
 p384 = "0.14"
 ed25519-dalek = { version = "2.2", default-features = false, features = ["std"] }
 rustls-pki-types = "1.14"
-sha2 = { version = "0.10", features = ["oid"] }
+sha2 = { version = "0.11", features = ["oid"] }
 
 [dev-dependencies]
-spki = "0.7"
+spki = "0.8"
